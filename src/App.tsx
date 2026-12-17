@@ -16,6 +16,10 @@ import {
   saveSchedules,
   saveSettings,
 } from './utils/storage';
+import {
+  mergeLegendIntoShifts,
+  type ParsedLegendItem,
+} from './utils/imageParser';
 import { DailyView } from './components/DailyView';
 import { MonthlyTableView } from './components/MonthlyTableView';
 import { ImageUploadView } from './components/ImageUploadView';
@@ -160,11 +164,89 @@ export function App() {
     showToast(`${target.name}님이 삭제되었습니다.`);
   };
 
-  const handleApplyNewSchedule = (newSchedule: MonthSchedule) => {
+  const handleRenameEmployee = (employeeId: string, newName: string) => {
+    setSchedules((prev) => {
+      const current = prev[activeSchedule.monthKey];
+      if (!current) return prev;
+      return {
+        ...prev,
+        [current.monthKey]: {
+          ...current,
+          updatedAt: new Date().toISOString(),
+          employees: current.employees.map((e) =>
+            e.id === employeeId ? { ...e, name: newName } : e
+          ),
+        },
+      };
+    });
+    showToast(`이름이 '${newName}'(으)로 변경되었습니다.`);
+  };
+
+  const handleMoveEmployee = (employeeId: string, direction: 'up' | 'down') => {
+    setSchedules((prev) => {
+      const current = prev[activeSchedule.monthKey];
+      if (!current) return prev;
+      const idx = current.employees.findIndex((e) => e.id === employeeId);
+      if (idx < 0) return prev;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= current.employees.length) return prev;
+      const nextList = [...current.employees];
+      const [moved] = nextList.splice(idx, 1);
+      nextList.splice(targetIdx, 0, moved);
+      return {
+        ...prev,
+        [current.monthKey]: {
+          ...current,
+          updatedAt: new Date().toISOString(),
+          employees: nextList,
+        },
+      };
+    });
+  };
+
+  const handleRenameMonth = (monthKey: string, newTitle: string) => {
+    setSchedules((prev) => {
+      const target = prev[monthKey];
+      if (!target) return prev;
+      return {
+        ...prev,
+        [monthKey]: {
+          ...target,
+          title: newTitle,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    });
+    showToast('스케줄 제목이 변경되었습니다.');
+  };
+
+  const handleDeleteMonth = (monthKey: string) => {
+    setSchedules((prev) => {
+      const next = { ...prev };
+      delete next[monthKey];
+      const remainingKeys = Object.keys(next).sort().reverse();
+      if (activeMonthKey === monthKey && remainingKeys[0]) {
+        setActiveMonthKey(remainingKeys[0]);
+      }
+      return next;
+    });
+    showToast('선택한 월 스케줄이 삭제되었습니다.');
+  };
+
+  const handleApplyNewSchedule = (
+    newSchedule: MonthSchedule,
+    legend: ParsedLegendItem[]
+  ) => {
     setSchedules((prev) => ({
       ...prev,
       [newSchedule.monthKey]: newSchedule,
     }));
+    if (legend.length > 0) {
+      setSettings((prev) => ({
+        ...prev,
+        shifts: mergeLegendIntoShifts(prev.shifts, legend),
+      }));
+    }
     setActiveMonthKey(newSchedule.monthKey);
     setSelectedDay(1);
     setActiveTab('daily');
@@ -249,6 +331,8 @@ export function App() {
               setEditingCell({ employeeId, employeeName, day, currentCode })
             }
             onAddEmployee={handleAddEmployee}
+            onRenameEmployee={handleRenameEmployee}
+            onMoveEmployee={handleMoveEmployee}
             onDeleteEmployee={handleDeleteEmployee}
           />
         )}
@@ -270,7 +354,10 @@ export function App() {
             settings={settings}
             employeeNames={activeSchedule.employees.map((e) => e.name)}
             schedules={schedules}
+            activeMonthKey={activeSchedule.monthKey}
             onUpdateSettings={setSettings}
+            onRenameMonth={handleRenameMonth}
+            onDeleteMonth={handleDeleteMonth}
             onImportSchedules={(data) => {
               setSchedules(data);
               const firstKey = Object.keys(data).sort().reverse()[0];

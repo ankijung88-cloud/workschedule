@@ -10,7 +10,11 @@ import {
   CalendarPlus,
 } from 'lucide-react';
 import type { MonthSchedule, ShiftDefinition } from '../types/schedule';
-import { parseScheduleImageWithGemini } from '../utils/imageParser';
+import {
+  mergeLegendIntoShifts,
+  parseScheduleImageWithGemini,
+  type ParsedLegendItem,
+} from '../utils/imageParser';
 import { formatMonthKey, getDaysInMonth, getKoreanWeekday } from '../utils/dateUtils';
 import { ShiftBadge } from './ShiftBadge';
 import { ShiftEditModal } from './ShiftEditModal';
@@ -20,7 +24,7 @@ interface ImageUploadViewProps {
   onSaveApiKey: (key: string) => void;
   shifts: ShiftDefinition[];
   currentEmployees: string[];
-  onApplySchedule: (schedule: MonthSchedule) => void;
+  onApplySchedule: (schedule: MonthSchedule, legend: ParsedLegendItem[]) => void;
 }
 
 export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
@@ -39,8 +43,8 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
   const [isParsing, setIsParsing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [parsedSchedule, setParsedSchedule] = useState<MonthSchedule | null>(null);
+  const [parsedLegend, setParsedLegend] = useState<ParsedLegendItem[]>([]);
 
-  // For editing cells in the preview before applying
   const [editingCell, setEditingCell] = useState<{
     empId: string;
     empName: string;
@@ -48,11 +52,14 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
     code: string;
   } | null>(null);
 
+  const effectiveShifts = mergeLegendIntoShifts(shifts, parsedLegend);
+
   const handleFileSelected = (file: File | undefined) => {
     if (!file) return;
     setSelectedFile(file);
     setErrorMsg('');
     setParsedSchedule(null);
+    setParsedLegend([]);
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
   };
@@ -74,6 +81,7 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
     try {
       const result = await parseScheduleImageWithGemini(selectedFile, keyToUse);
       setParsedSchedule(result.schedule);
+      setParsedLegend(result.legend);
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : '이미지 인식 중 오류가 발생했습니다.'
@@ -85,7 +93,7 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
 
   const handleCreateBlankMonth = () => {
     const now = new Date();
-    const nextMonth = now.getMonth() + 2; // next month (1-12)
+    const nextMonth = now.getMonth() + 2;
     const year = nextMonth > 12 ? now.getFullYear() + 1 : now.getFullYear();
     const month = nextMonth > 12 ? 1 : nextMonth;
     const daysInMonth = getDaysInMonth(year, month);
@@ -103,6 +111,7 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
         days: {},
       })),
     });
+    setParsedLegend([]);
     setErrorMsg('');
   };
 
@@ -132,7 +141,7 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
           <h2 className="text-base font-bold">스케줄표 이미지 자동 등록</h2>
         </div>
         <p className="text-xs text-blue-100 leading-relaxed">
-          새 달의 근무표 사진을 찍거나 갤러리에서 올리면 AI가 날짜와 인원별 근무 코드를 자동으로 읽어 월별 스케줄을 업데이트합니다.
+          새 달의 근무표 사진을 찍거나 갤러리에서 올리면 AI가 날짜·인원·범례 시간까지 자동으로 읽어 내 기기에 저장합니다.
         </p>
       </div>
 
@@ -176,11 +185,13 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
       {/* Image Preview + API Key + Run Button */}
       {previewUrl && (
         <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex flex-col gap-3">
-          <div className="text-xs font-bold text-slate-500">선택된 이미지</div>
+          <div className="text-xs font-bold text-slate-500">
+            원본 이미지 (인식 결과와 비교해 보세요)
+          </div>
           <img
             src={previewUrl}
             alt="업로드된 스케줄 이미지"
-            className="w-full max-h-64 object-contain rounded-xl bg-slate-100 border border-slate-200"
+            className="w-full max-h-72 object-contain rounded-xl bg-slate-100 border border-slate-200"
           />
 
           {!geminiApiKey && (
@@ -215,7 +226,7 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                AI로 스케줄 자동 인식하기
+                {parsedSchedule ? '이미지 다시 인식하기' : 'AI로 스케줄 자동 인식하기'}
               </>
             )}
           </button>
@@ -238,6 +249,24 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
               인식 결과 검토 ({parsedSchedule.employees.length}명)
             </div>
           </div>
+
+          {parsedLegend.length > 0 && (
+            <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+              <div className="text-[11px] font-bold text-slate-500 mb-1.5">
+                이미지에서 인식된 근무시간 범례
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {parsedLegend.map((item) => (
+                  <span
+                    key={item.code}
+                    className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700"
+                  >
+                    {item.code}: {item.time}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2">
             <div>
@@ -299,10 +328,10 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
           </div>
 
           <p className="text-[11px] text-slate-500">
-            잘못 인식된 칸이 있다면 아래 표에서 셀을 눌러 바로 수정한 뒤 적용하세요.
+            위 원본 사진과 비교해 잘못 인식된 칸이 있다면 셀을 눌러 바로 수정한 뒤 저장하세요.
           </p>
 
-          <div className="overflow-x-auto max-h-64 border border-slate-200 rounded-xl">
+          <div className="overflow-x-auto max-h-72 border border-slate-200 rounded-xl">
             <table className="border-collapse text-center w-max min-w-full">
               <thead className="sticky top-0 bg-slate-100 z-10">
                 <tr>
@@ -353,7 +382,7 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
                           }
                           className="border-b border-r border-slate-100 p-0.5 cursor-pointer"
                         >
-                          <ShiftBadge code={code} shifts={shifts} size="sm" />
+                          <ShiftBadge code={code} shifts={effectiveShifts} size="sm" />
                         </td>
                       );
                     })}
@@ -365,8 +394,9 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
 
           <button
             onClick={() => {
-              onApplySchedule(parsedSchedule);
+              onApplySchedule(parsedSchedule, parsedLegend);
               setParsedSchedule(null);
+              setParsedLegend([]);
               setPreviewUrl('');
               setSelectedFile(null);
             }}
@@ -396,7 +426,7 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
           month={parsedSchedule.month}
           day={editingCell.day}
           currentCode={editingCell.code}
-          shifts={shifts}
+          shifts={effectiveShifts}
           onSelect={handlePreviewCellUpdate}
           onClose={() => setEditingCell(null)}
         />
