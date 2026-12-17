@@ -49,9 +49,9 @@ export const DailyView: React.FC<DailyViewProps> = ({
 
   const getShiftCategory = (code: string) => {
     if (!code) return 'other';
+    if (['주', '휴', '년', '공'].includes(code)) return 'off';
     const def = shifts.find((s) => s.code === code);
     if (def) return def.category;
-    if (['휴', '년', '공'].includes(code)) return 'off';
     return 'other';
   };
 
@@ -166,7 +166,7 @@ export const DailyView: React.FC<DailyViewProps> = ({
               [
                 { key: 'all', label: `전체 ${schedule.employees.length}` },
                 { key: 'working', label: `근무 ${workingCount}` },
-                { key: 'off', label: `휴무·연차 ${offCount}` },
+                { key: 'off', label: `휴무·쉬는날 ${offCount}` },
               ] as const
             ).map((tab) => (
               <button
@@ -206,6 +206,7 @@ export const DailyView: React.FC<DailyViewProps> = ({
         ) : (
           filteredEmployees.map((emp) => {
             const code = emp.days[selectedDay] || '';
+            const isOff = getShiftCategory(code) === 'off';
             const isPinned = pinnedEmployeeName === emp.name;
             const prevDayCode = selectedDay > 1 ? emp.days[selectedDay - 1] || '' : '';
             const nextDayCode =
@@ -215,10 +216,12 @@ export const DailyView: React.FC<DailyViewProps> = ({
               <button
                 key={emp.id}
                 onClick={() => onEditCell(emp.id, emp.name, selectedDay, code)}
-                className={`w-full text-left bg-white rounded-2xl p-3.5 border transition-all active:scale-[0.99] flex items-center justify-between gap-3 ${
+                className={`w-full text-left rounded-2xl p-3.5 border transition-all active:scale-[0.99] flex items-center justify-between gap-3 ${
                   isPinned
-                    ? 'border-blue-300 ring-1 ring-blue-100 shadow-sm'
-                    : 'border-slate-100 shadow-xs hover:border-slate-200'
+                    ? 'bg-white border-blue-300 ring-1 ring-blue-100 shadow-sm'
+                    : isOff
+                    ? 'bg-slate-50/80 border-slate-200/70 opacity-85 hover:opacity-100'
+                    : 'bg-white border-slate-100 shadow-xs hover:border-slate-200'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">

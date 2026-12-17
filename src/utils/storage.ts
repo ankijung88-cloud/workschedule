@@ -31,10 +31,26 @@ export function loadSettings(): AppSettings {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    const shifts =
+      parsed.shifts && parsed.shifts.length > 0
+        ? parsed.shifts.map((s) =>
+            s.code === '주' && s.category === 'day'
+              ? {
+                  ...s,
+                  label: '주휴',
+                  time: '주휴',
+                  category: 'off' as const,
+                  colorBg: '#f1f5f9',
+                  colorText: '#475569',
+                  colorBorder: '#cbd5e1',
+                }
+              : s
+          )
+        : DEFAULT_SETTINGS.shifts;
     return {
       pinnedEmployeeName: parsed.pinnedEmployeeName ?? DEFAULT_SETTINGS.pinnedEmployeeName,
       geminiApiKey: parsed.geminiApiKey ?? DEFAULT_SETTINGS.geminiApiKey,
-      shifts: parsed.shifts && parsed.shifts.length > 0 ? parsed.shifts : DEFAULT_SETTINGS.shifts,
+      shifts,
     };
   } catch {
     return DEFAULT_SETTINGS;

@@ -66,12 +66,12 @@ export const DEFAULT_SHIFTS: ShiftDefinition[] = [
   },
   {
     code: '주',
-    label: '주간',
-    time: '주간',
-    category: 'day',
-    colorBg: '#dcfce7',
-    colorText: '#15803d',
-    colorBorder: '#bbf7d0',
+    label: '주휴',
+    time: '주휴',
+    category: 'off',
+    colorBg: '#f1f5f9',
+    colorText: '#475569',
+    colorBorder: '#cbd5e1',
   },
   {
     code: '휴',
@@ -93,7 +93,7 @@ export const DEFAULT_SHIFTS: ShiftDefinition[] = [
   },
   {
     code: '공',
-    label: '공휴/공가',
+    label: '공휴',
     time: '공휴',
     category: 'off',
     colorBg: '#fee2e2',
