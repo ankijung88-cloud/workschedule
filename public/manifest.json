@@ -1,0 +1,17 @@
+{
+  "name": "장치장 근무 스케줄",
+  "short_name": "근무스케줄",
+  "description": "인원별·일별 근무 스케줄 조회, 직접 수정 및 이미지 자동 등록 모바일 앱",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+import React, { useRef, useState } from 'react';
+import {
+  Star,
+  KeyRound,
+  Clock,
+  Download,
+  Upload,
+  RotateCcw,
+  Eye,
+  EyeOff,
+  Plus,
+} from 'lucide-react';
+import type { AppSettings, MonthSchedule, ShiftDefinition } from '../types/schedule';
+import { ShiftBadge } from './ShiftBadge';
+
+interface SettingsViewProps {
+  settings: AppSettings;
+  employeeNames: string[];
+  schedules: Record<string, MonthSchedule>;
+  onUpdateSettings: (next: AppSettings) => void;
+  onImportSchedules: (data: Record<string, MonthSchedule>) => void;
+  onResetToInitial: () => void;
+}
+
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  settings,
+  employeeNames,
+  schedules,
+  onUpdateSettings,
+  onImportSchedules,
+  onResetToInitial,
+}) => {
+  const [showKey, setShowKey] = useState(false);
+  const [newCode, setNewCode] = useState('');
+  const [newTime, setNewTime] = useState('');
+  const importInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExportJson = () => {
+    const blob = new Blob([JSON.stringify(schedules, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `workschedule-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportJson = (file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result as string) as Record<
+          string,
+          MonthSchedule
+        >;
+        if (parsed && typeof parsed === 'object') {
+          onImportSchedules(parsed);
+          alert('스케줄 백업을 성공적으로 불러왔습니다.');
+        }
+      } catch {
+        alert('올바른 JSON 백업 파일이 아닙니다.');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleAddShift = () => {
+    const code = newCode.trim();
+    if (!code) return;
+    if (settings.shifts.some((s) => s.code === code)) {
+      alert('이미 존재하는 근무 코드입니다.');
+      return;
+    }
+    const added: ShiftDefinition = {
+      code,
+      label: newTime.trim() ? `${code} (${newTime.trim()})` : code,
+      time: newTime.trim() || undefined,
+      category: 'other',
+      colorBg: '#f3e8ff',
+      colorText: '#7e22ce',
+      colorBorder: '#e9d5ff',
+    };
+    onUpdateSettings({
+      ...settings,
+      shifts: [...settings.shifts, added],
+    });
+    setNewCode('');
+    setNewTime('');
+  };
+
+  return (
+    <div className="flex flex-col gap-4 pb-6">
+      {/* Pin My Name */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div className="flex items-center gap-2 mb-2">
+          <Star className="w-4 h-4 text-blue-600" />
+          <h3 className="text-sm font-bold text-slate-900">내 이름 고정</h3>
+        </div>
+        <p className="text-xs text-slate-500 mb-2.5">
+          선택한 인원의 스케줄이 일별 화면 맨 위에 표시됩니다.
+        </p>
+        <select
+          value={settings.pinnedEmployeeName}
+          onChange={(e) =>
+            onUpdateSettings({
+              ...settings,
+              pinnedEmployeeName: e.target.value,
+            })
+          }
+          className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">고정 안 함</option>
+          {employeeNames.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Gemini API Key */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div className="flex items-center gap-2 mb-2">
+          <KeyRound className="w-4 h-4 text-indigo-600" />
+          <h3 className="text-sm font-bold text-slate-900">
+            이미지 자동 인식 (Gemini API 키)
+          </h3>
+        </div>
+        <p className="text-xs text-slate-500 mb-2.5">
+          스케줄표 사진에서 자동으로 데이터를 추출할 때 사용됩니다. 키는 현재 브라우저에만 저장됩니다.
+        </p>
+        <div className="relative">
+          <input
+            type={showKey ? 'text' : 'password'}
+            value={settings.geminiApiKey}
+            onChange={(e) =>
+              onUpdateSettings({ ...settings, geminiApiKey: e.target.value })
+            }
+            placeholder="AIza... 입력"
+            className="w-full pl-3 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button
+            type="button"
+            onClick={() => setShowKey((v) => !v)}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
+            aria-label="키 보기 토글"
+          >
+            {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Shift Legend */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div className="flex items-center gap-2 mb-3">
+          <Clock className="w-4 h-4 text-emerald-600" />
+          <h3 className="text-sm font-bold text-slate-900">근무 코드 · 시간 범례</h3>
+        </div>
+        <div className="grid grid-cols-2 gap-2 mb-3">
+          {settings.shifts.map((s) => (
+            <div
+              key={s.code}
+              className="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-100"
+            >
+              <ShiftBadge code={s.code} shifts={settings.shifts} size="sm" />
+              <span className="text-xs font-semibold text-slate-600">
+                {s.time || s.label}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex gap-2 pt-2 border-t border-slate-100">
+          <input
+            type="text"
+            value={newCode}
+            onChange={(e) => setNewCode(e.target.value)}
+            placeholder="코드 (예: N1)"
+            className="w-24 px-2.5 py-2 text-xs border border-slate-200 rounded-lg"
+          />
+          <input
+            type="text"
+            value={newTime}
+            onChange={(e) => setNewTime(e.target.value)}
+            placeholder="시간/설명 (예: 22:00)"
+            className="flex-1 px-2.5 py-2 text-xs border border-slate-200 rounded-lg"
+          />
+          <button
+            onClick={handleAddShift}
+            className="px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold flex items-center gap-1"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            추가
+          </button>
+        </div>
+      </div>
+
+      {/* Backup / Restore / Reset */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col gap-2">
+        <h3 className="text-sm font-bold text-slate-900 mb-1">데이터 백업 및 초기화</h3>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            onClick={handleExportJson}
+            className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5"
+          >
+            <Download className="w-4 h-4" />
+            백업 내보내기
+          </button>
+          <button
+            onClick={() => importInputRef.current?.click()}
+            className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5"
+          >
+            <Upload className="w-4 h-4" />
+            백업 불러오기
+          </button>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json"
+            className="hidden"
+            onChange={(e) => handleImportJson(e.target.files?.[0])}
+          />
+        </div>
+
+        <button
+          onClick={() => {
+            if (
+              window.confirm(
+                '2026년 12월 기본 스케줄로 초기화할까요? 직접 수정한 내용이 사라집니다.'
+              )
+            ) {
+              onResetToInitial();
+            }
+          }}
+          className="mt-1 py-2.5 px-3 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold flex items-center justify-center gap-1.5"
+        >
+          <RotateCcw className="w-4 h-4" />
+          기본 스케줄(2026년 12월)로 초기화
+        </button>
+      </div>
+    </div>
+  );
+};
