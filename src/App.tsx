@@ -271,7 +271,10 @@ export function App() {
   return (
     <div className="min-h-dvh bg-slate-50 flex flex-col max-w-lg mx-auto relative shadow-xl">
       {/* Top App Bar */}
-      <header className="sticky top-0 z-30 bg-blue-900 text-white px-4 pt-3 pb-3 shadow-md">
+      <header
+        style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
+        className="sticky top-0 z-30 bg-blue-900 text-white px-4 pb-3 shadow-md"
+      >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[11px] text-blue-200 font-semibold tracking-wide">
@@ -305,7 +308,10 @@ export function App() {
 
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900/90 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-1.5 whitespace-nowrap">
+        <div
+          style={{ top: 'calc(4rem + env(safe-area-inset-top))' }}
+          className="fixed left-1/2 -translate-x-1/2 z-50 bg-slate-900/90 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-1.5 whitespace-nowrap"
+        >
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           {toastMsg}
         </div>
