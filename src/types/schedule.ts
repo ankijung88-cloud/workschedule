@@ -28,6 +28,5 @@ export interface MonthSchedule {
 
 export interface AppSettings {
   pinnedEmployeeName: string;
-  geminiApiKey: string;
   shifts: ShiftDefinition[];
 }

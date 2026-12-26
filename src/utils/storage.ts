@@ -63,7 +63,6 @@ export function loadSettings(): AppSettings {
         : DEFAULT_SETTINGS.shifts;
     return {
       pinnedEmployeeName: parsed.pinnedEmployeeName ?? DEFAULT_SETTINGS.pinnedEmployeeName,
-      geminiApiKey: parsed.geminiApiKey ?? '',
       shifts,
     };
   } catch {

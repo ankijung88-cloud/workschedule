@@ -1,19 +1,17 @@
 import React, { useRef, useState } from 'react';
 import {
   Star,
-  KeyRound,
   Clock,
   Download,
   Upload,
   RotateCcw,
-  Eye,
-  EyeOff,
   Plus,
   Trash2,
   Pencil,
   Check,
   Smartphone,
   Calendar,
+  CalendarPlus,
 } from 'lucide-react';
 import type { AppSettings, MonthSchedule, ShiftDefinition } from '../types/schedule';
 import { ShiftBadge } from './ShiftBadge';
@@ -24,6 +22,7 @@ interface SettingsViewProps {
   schedules: Record<string, MonthSchedule>;
   activeMonthKey: string;
   onUpdateSettings: (next: AppSettings) => void;
+  onCreateMonth: (year: number, month: number) => void;
   onRenameMonth: (monthKey: string, newTitle: string) => void;
   onDeleteMonth: (monthKey: string) => void;
   onImportSchedules: (data: Record<string, MonthSchedule>) => void;
@@ -36,18 +35,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   schedules,
   activeMonthKey,
   onUpdateSettings,
+  onCreateMonth,
   onRenameMonth,
   onDeleteMonth,
   onImportSchedules,
   onResetToInitial,
 }) => {
-  const [showKey, setShowKey] = useState(false);
   const [newCode, setNewCode] = useState('');
   const [newTime, setNewTime] = useState('');
   const [editingShiftCode, setEditingShiftCode] = useState<string | null>(null);
   const [editingShiftTime, setEditingShiftTime] = useState('');
   const [editingMonthKey, setEditingMonthKey] = useState<string | null>(null);
   const [editingMonthTitle, setEditingMonthTitle] = useState('');
+  const [isCreatingMonth, setIsCreatingMonth] = useState(false);
+  const [newYear, setNewYear] = useState(2027);
+  const [newMonth, setNewMonth] = useState(2);
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const sortedMonthKeys = Object.keys(schedules).sort().reverse();
@@ -143,18 +145,60 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           이 기기(모바일) 저장소 사용 중
         </div>
         <p className="text-xs text-emerald-700 leading-relaxed">
-          모든 스케줄 수정, 인원 변경, 이미지 등록 내역은 서버가 아닌 현재 사용 중인 기기에 직접 저장되며, 인터넷 없이도 바로 조회·수정할 수 있습니다.
+          모든 스케줄 수정, 인원 변경 내역은 서버가 아닌 현재 사용 중인 기기에 직접 저장되며, 인터넷 없이도 바로 조회·수정할 수 있습니다.
         </p>
       </div>
 
       {/* Stored Months CRUD */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <div className="flex items-center gap-2 mb-3">
-          <Calendar className="w-4 h-4 text-blue-600" />
-          <h3 className="text-sm font-bold text-slate-900">
-            저장된 월별 스케줄 ({sortedMonthKeys.length}개)
-          </h3>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-blue-600" />
+            <h3 className="text-sm font-bold text-slate-900">
+              저장된 월별 스케줄 ({sortedMonthKeys.length}개)
+            </h3>
+          </div>
+          <button
+            onClick={() => setIsCreatingMonth((v) => !v)}
+            className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-blue-600 text-white flex items-center gap-1 active:scale-95"
+          >
+            <CalendarPlus className="w-3.5 h-3.5" />
+            새 달 추가
+          </button>
         </div>
+
+        {isCreatingMonth && (
+          <div className="mb-3 p-3 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center gap-2">
+            <input
+              type="number"
+              value={newYear}
+              onChange={(e) => setNewYear(Number(e.target.value) || 2027)}
+              className="w-20 px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+            />
+            <span className="text-xs font-bold text-slate-600">년</span>
+            <input
+              type="number"
+              min={1}
+              max={12}
+              value={newMonth}
+              onChange={(e) =>
+                setNewMonth(Math.min(12, Math.max(1, Number(e.target.value) || 1)))
+              }
+              className="w-14 px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+            />
+            <span className="text-xs font-bold text-slate-600">월</span>
+            <button
+              onClick={() => {
+                onCreateMonth(newYear, newMonth);
+                setIsCreatingMonth(false);
+              }}
+              className="ml-auto px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold"
+            >
+              생성
+            </button>
+          </div>
+        )}
+
         <div className="flex flex-col gap-2">
           {sortedMonthKeys.map((key) => {
             const m = schedules[key];
@@ -271,38 +315,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </option>
           ))}
         </select>
-      </div>
-
-      {/* Gemini API Key */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <div className="flex items-center gap-2 mb-2">
-          <KeyRound className="w-4 h-4 text-indigo-600" />
-          <h3 className="text-sm font-bold text-slate-900">
-            이미지 자동 인식 (Gemini API 키)
-          </h3>
-        </div>
-        <p className="text-xs text-slate-500 mb-2.5">
-          스케줄표 사진에서 자동으로 데이터를 추출할 때 사용됩니다. 키는 이 기기에만 저장됩니다.
-        </p>
-        <div className="relative">
-          <input
-            type={showKey ? 'text' : 'password'}
-            value={settings.geminiApiKey}
-            onChange={(e) =>
-              onUpdateSettings({ ...settings, geminiApiKey: e.target.value })
-            }
-            placeholder="AIza... 입력"
-            className="w-full pl-3 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <button
-            type="button"
-            onClick={() => setShowKey((v) => !v)}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
-            aria-label="키 보기 토글"
-          >
-            {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-          </button>
-        </div>
       </div>
 
       {/* Shift Legend CRUD */}
@@ -430,7 +442,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onClick={() => {
             if (
               window.confirm(
-                '2026년 12월 기본 스케줄로 초기화할까요? 직접 수정한 내용이 사라집니다.'
+                '기본 스케줄(2026년 12월 · 2027년 1월)로 초기화할까요? 직접 수정한 내용이 사라집니다.'
               )
             ) {
               onResetToInitial();
@@ -439,7 +451,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           className="mt-1 py-2.5 px-3 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold flex items-center justify-center gap-1.5"
         >
           <RotateCcw className="w-4 h-4" />
-          기본 스케줄(2026년 12월)로 초기화
+          기본 스케줄로 초기화
         </button>
       </div>
     </div>

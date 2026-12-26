@@ -1,7 +1,7 @@
 {
   "name": "장치장 근무 스케줄",
   "short_name": "근무스케줄",
-  "description": "인원별·일별 근무 스케줄 조회, 직접 수정 및 이미지 자동 등록 모바일 앱",
+  "description": "인원별·일별 근무 스케줄 조회 및 직접 수정 모바일 앱",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f8fafc",

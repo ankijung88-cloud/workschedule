@@ -2,31 +2,25 @@ import { useEffect, useState } from 'react';
 import {
   CalendarDays,
   Table2,
-  Camera,
   Settings,
   ChevronDown,
   CheckCircle2,
 } from 'lucide-react';
 import { INITIAL_DECEMBER_2026, INITIAL_SCHEDULES } from './data/initialSchedule';
 import type { AppSettings, MonthSchedule } from './types/schedule';
-import { getTodayInKorea } from './utils/dateUtils';
+import { formatMonthKey, getDaysInMonth, getTodayInKorea } from './utils/dateUtils';
 import {
   loadSchedules,
   loadSettings,
   saveSchedules,
   saveSettings,
 } from './utils/storage';
-import {
-  mergeLegendIntoShifts,
-  type ParsedLegendItem,
-} from './utils/imageParser';
 import { DailyView } from './components/DailyView';
 import { MonthlyTableView } from './components/MonthlyTableView';
-import { ImageUploadView } from './components/ImageUploadView';
 import { SettingsView } from './components/SettingsView';
 import { ShiftEditModal } from './components/ShiftEditModal';
 
-type TabKey = 'daily' | 'table' | 'upload' | 'settings';
+type TabKey = 'daily' | 'table' | 'settings';
 
 export function App() {
   const [schedules, setSchedules] = useState<Record<string, MonthSchedule>>(() =>
@@ -233,27 +227,35 @@ export function App() {
     showToast('선택한 월 스케줄이 삭제되었습니다.');
   };
 
-  const handleApplyNewSchedule = (
-    newSchedule: MonthSchedule,
-    legend: ParsedLegendItem[],
-    options?: { stayOnTab?: boolean }
-  ) => {
+  const handleCreateMonth = (year: number, month: number) => {
+    const monthKey = formatMonthKey(year, month);
+    if (schedules[monthKey]) {
+      setActiveMonthKey(monthKey);
+      setSelectedDay(1);
+      showToast(`${year}년 ${month}월 스케줄이 이미 존재하여 이동했습니다.`);
+      return;
+    }
+    const daysInMonth = getDaysInMonth(year, month);
+    const created: MonthSchedule = {
+      monthKey,
+      title: `CPK ${year}년 ${String(month).padStart(2, '0')}월 장치장 스케줄`,
+      year,
+      month,
+      daysInMonth,
+      updatedAt: new Date().toISOString(),
+      employees: activeSchedule.employees.map((e, idx) => ({
+        id: `emp-${Date.now()}-${idx}`,
+        name: e.name,
+        days: {},
+      })),
+    };
     setSchedules((prev) => ({
       ...prev,
-      [newSchedule.monthKey]: newSchedule,
+      [monthKey]: created,
     }));
-    if (legend.length > 0) {
-      setSettings((prev) => ({
-        ...prev,
-        shifts: mergeLegendIntoShifts(prev.shifts, legend),
-      }));
-    }
-    setActiveMonthKey(newSchedule.monthKey);
+    setActiveMonthKey(monthKey);
     setSelectedDay(1);
-    if (!options?.stayOnTab) {
-      setActiveTab('daily');
-    }
-    showToast(`${newSchedule.year}년 ${newSchedule.month}월 스케줄이 업데이트되었습니다.`);
+    showToast(`${year}년 ${month}월 새 스케줄이 생성되었습니다.`);
   };
 
   const handleResetToInitial = () => {
@@ -345,19 +347,6 @@ export function App() {
           />
         )}
 
-        {activeTab === 'upload' && (
-          <ImageUploadView
-            geminiApiKey={settings.geminiApiKey}
-            onSaveApiKey={(key) =>
-              setSettings((prev) => ({ ...prev, geminiApiKey: key }))
-            }
-            shifts={settings.shifts}
-            currentEmployees={activeSchedule.employees.map((e) => e.name)}
-            onApplySchedule={handleApplyNewSchedule}
-            onGoToDaily={() => setActiveTab('daily')}
-          />
-        )}
-
         {activeTab === 'settings' && (
           <SettingsView
             settings={settings}
@@ -365,6 +354,7 @@ export function App() {
             schedules={schedules}
             activeMonthKey={activeSchedule.monthKey}
             onUpdateSettings={setSettings}
+            onCreateMonth={handleCreateMonth}
             onRenameMonth={handleRenameMonth}
             onDeleteMonth={handleDeleteMonth}
             onImportSchedules={(data) => {
@@ -379,12 +369,11 @@ export function App() {
 
       {/* Bottom Navigation */}
       <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-3 gap-1">
           {(
             [
               { key: 'daily', label: '일별 보기', icon: CalendarDays },
               { key: 'table', label: '전체표', icon: Table2 },
-              { key: 'upload', label: '이미지 등록', icon: Camera },
               { key: 'settings', label: '설정', icon: Settings },
             ] as const
           ).map((item) => {
