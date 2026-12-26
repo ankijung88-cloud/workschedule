@@ -12,6 +12,8 @@ import {
   Smartphone,
   Calendar,
   CalendarPlus,
+  Share2,
+  Link2,
 } from 'lucide-react';
 import type { AppSettings, MonthSchedule, ShiftDefinition } from '../types/schedule';
 import { ShiftBadge } from './ShiftBadge';
@@ -25,6 +27,8 @@ interface SettingsViewProps {
   onCreateMonth: (year: number, month: number) => void;
   onRenameMonth: (monthKey: string, newTitle: string) => void;
   onDeleteMonth: (monthKey: string) => void;
+  onShareActiveMonth: () => void;
+  onImportFromShareLink: (linkText: string) => Promise<void>;
   onImportSchedules: (data: Record<string, MonthSchedule>) => void;
   onResetToInitial: () => void;
 }
@@ -38,10 +42,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onCreateMonth,
   onRenameMonth,
   onDeleteMonth,
+  onShareActiveMonth,
+  onImportFromShareLink,
   onImportSchedules,
   onResetToInitial,
 }) => {
   const [newCode, setNewCode] = useState('');
+  const [shareLinkInput, setShareLinkInput] = useState('');
+  const [shareLinkError, setShareLinkError] = useState('');
   const [newTime, setNewTime] = useState('');
   const [editingShiftCode, setEditingShiftCode] = useState<string | null>(null);
   const [editingShiftTime, setEditingShiftTime] = useState('');
@@ -147,6 +155,65 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <p className="text-xs text-emerald-700 leading-relaxed">
           모든 스케줄 수정, 인원 변경 내역은 서버가 아닌 현재 사용 중인 기기에 직접 저장되며, 인터넷 없이도 바로 조회·수정할 수 있습니다.
         </p>
+      </div>
+
+      {/* Share & Receive Schedule */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <Share2 className="w-4 h-4 text-blue-600" />
+          <h3 className="text-sm font-bold text-slate-900">
+            다른 사람과 스케줄 공유하기
+          </h3>
+        </div>
+        <p className="text-xs text-slate-500 leading-relaxed">
+          추가·수정한 현재 월 스케줄을 링크로 만들어 카카오톡이나 문자로 보낼 수 있습니다. 상대방이 링크를 열면 자신의 모바일에 바로 저장됩니다.
+        </p>
+        <button
+          onClick={onShareActiveMonth}
+          className="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.99]"
+        >
+          <Share2 className="w-4 h-4" />
+          현재 월 스케줄 공유 링크 보내기
+        </button>
+
+        <div className="pt-2 border-t border-slate-100">
+          <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
+            <Link2 className="w-3.5 h-3.5 text-slate-500" />
+            공유받은 링크 직접 불러오기
+          </label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={shareLinkInput}
+              onChange={(e) => {
+                setShareLinkInput(e.target.value);
+                setShareLinkError('');
+              }}
+              placeholder="공유받은 주소(https://...#share=...) 붙여넣기"
+              className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <button
+              onClick={async () => {
+                if (!shareLinkInput.trim()) return;
+                try {
+                  setShareLinkError('');
+                  await onImportFromShareLink(shareLinkInput);
+                  setShareLinkInput('');
+                } catch (err) {
+                  setShareLinkError(
+                    err instanceof Error ? err.message : '링크를 읽을 수 없습니다.'
+                  );
+                }
+              }}
+              className="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold shrink-0"
+            >
+              불러오기
+            </button>
+          </div>
+          {shareLinkError && (
+            <p className="text-[11px] text-rose-600 mt-1">{shareLinkError}</p>
+          )}
+        </div>
       </div>
 
       {/* Stored Months CRUD */}

@@ -5,6 +5,7 @@ import {
   Settings,
   ChevronDown,
   CheckCircle2,
+  Share2,
 } from 'lucide-react';
 import { INITIAL_DECEMBER_2026, INITIAL_SCHEDULES } from './data/initialSchedule';
 import type { AppSettings, MonthSchedule } from './types/schedule';
@@ -15,10 +16,12 @@ import {
   saveSchedules,
   saveSettings,
 } from './utils/storage';
+import { buildShareUrl, decodeScheduleFromInput } from './utils/shareUtils';
 import { DailyView } from './components/DailyView';
 import { MonthlyTableView } from './components/MonthlyTableView';
 import { SettingsView } from './components/SettingsView';
 import { ShiftEditModal } from './components/ShiftEditModal';
+import { ShareReceiveModal } from './components/ShareReceiveModal';
 
 type TabKey = 'daily' | 'table' | 'settings';
 
@@ -61,6 +64,11 @@ export function App() {
     currentCode: string;
   } | null>(null);
 
+  const [incomingShare, setIncomingShare] = useState<{
+    schedule: MonthSchedule;
+    url: string;
+  } | null>(null);
+
   useEffect(() => {
     saveSchedules(schedules);
   }, [schedules]);
@@ -68,6 +76,23 @@ export function App() {
   useEffect(() => {
     saveSettings(settings);
   }, [settings]);
+
+  // Check URL hash for shared schedule (#share=...)
+  useEffect(() => {
+    const checkHash = async () => {
+      if (!window.location.hash.includes('share=')) return;
+      try {
+        const decoded = await decodeScheduleFromInput(window.location.hash);
+        setIncomingShare({ schedule: decoded, url: window.location.href });
+      } catch {
+        // Ignore invalid hash
+      }
+    };
+    void checkHash();
+    const onHashChange = () => void checkHash();
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -258,6 +283,65 @@ export function App() {
     showToast(`${year}년 ${month}월 새 스케줄이 생성되었습니다.`);
   };
 
+  const handleShareActiveMonth = async () => {
+    try {
+      const url = await buildShareUrl(activeSchedule);
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: activeSchedule.title,
+            text: `${activeSchedule.title} (${activeSchedule.employees.length}명) 스케줄을 공유합니다.`,
+            url,
+          });
+          return;
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') return;
+        }
+      }
+      await navigator.clipboard.writeText(url);
+      showToast('공유 링크가 복사되었습니다. 카톡/문자에 붙여넣어 보내세요!');
+    } catch {
+      showToast('공유 링크 생성 중 오류가 발생했습니다.');
+    }
+  };
+
+  const handleImportFromShareLink = async (linkText: string) => {
+    const decoded = await decodeScheduleFromInput(linkText);
+    setIncomingShare({ schedule: decoded, url: linkText.trim() });
+  };
+
+  const handleAcceptSharedSchedule = () => {
+    if (!incomingShare) return;
+    const shared = incomingShare.schedule;
+    setSchedules((prev) => ({
+      ...prev,
+      [shared.monthKey]: shared,
+    }));
+    setActiveMonthKey(shared.monthKey);
+    setSelectedDay(1);
+    setActiveTab('daily');
+    setIncomingShare(null);
+    if (window.location.hash.includes('share=')) {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`
+      );
+    }
+    showToast(`${shared.year}년 ${shared.month}월 공유 스케줄이 내 기기에 저장되었습니다.`);
+  };
+
+  const handleDismissSharedSchedule = () => {
+    setIncomingShare(null);
+    if (window.location.hash.includes('share=')) {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`
+      );
+    }
+  };
+
   const handleResetToInitial = () => {
     const initial = { ...INITIAL_SCHEDULES };
     setSchedules(initial);
@@ -284,23 +368,34 @@ export function App() {
             </h1>
           </div>
 
-          <div className="relative shrink-0">
-            <select
-              value={activeSchedule.monthKey}
-              onChange={(e) => handleSelectMonth(e.target.value)}
-              className="appearance-none bg-blue-800/90 hover:bg-blue-800 text-white text-xs font-bold pl-3 pr-7 py-2 rounded-xl border border-blue-700 focus:outline-none"
-              aria-label="월 선택"
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={handleShareActiveMonth}
+              className="bg-blue-800/90 hover:bg-blue-700 text-white text-xs font-bold px-2.5 py-2 rounded-xl border border-blue-700 flex items-center gap-1 active:scale-95"
+              aria-label="현재 스케줄 공유"
             >
-              {sortedMonthKeys.map((key) => {
-                const m = schedules[key];
-                return (
-                  <option key={key} value={key}>
-                    {m.year}년 {m.month}월
-                  </option>
-                );
-              })}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-blue-200 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+              <Share2 className="w-3.5 h-3.5" />
+              <span>공유</span>
+            </button>
+
+            <div className="relative">
+              <select
+                value={activeSchedule.monthKey}
+                onChange={(e) => handleSelectMonth(e.target.value)}
+                className="appearance-none bg-blue-800/90 hover:bg-blue-800 text-white text-xs font-bold pl-3 pr-7 py-2 rounded-xl border border-blue-700 focus:outline-none"
+                aria-label="월 선택"
+              >
+                {sortedMonthKeys.map((key) => {
+                  const m = schedules[key];
+                  return (
+                    <option key={key} value={key}>
+                      {m.year}년 {m.month}월
+                    </option>
+                  );
+                })}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-blue-200 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+            </div>
           </div>
         </div>
       </header>
@@ -357,6 +452,8 @@ export function App() {
             onCreateMonth={handleCreateMonth}
             onRenameMonth={handleRenameMonth}
             onDeleteMonth={handleDeleteMonth}
+            onShareActiveMonth={handleShareActiveMonth}
+            onImportFromShareLink={handleImportFromShareLink}
             onImportSchedules={(data) => {
               setSchedules(data);
               const firstKey = Object.keys(data).sort().reverse()[0];
@@ -411,6 +508,17 @@ export function App() {
           shifts={settings.shifts}
           onSelect={handleUpdateCell}
           onClose={() => setEditingCell(null)}
+        />
+      )}
+
+      {/* Share Receive Modal */}
+      {incomingShare && (
+        <ShareReceiveModal
+          sharedSchedule={incomingShare.schedule}
+          alreadyExists={Boolean(schedules[incomingShare.schedule.monthKey])}
+          shareUrl={incomingShare.url}
+          onAccept={handleAcceptSharedSchedule}
+          onDismiss={handleDismissSharedSchedule}
         />
       )}
     </div>
