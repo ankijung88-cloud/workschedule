@@ -17,3 +17,14 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Prevent iOS/Android PWA status bar from overlapping header */
+.app-header {
+  padding-top: max(0.75rem, calc(env(safe-area-inset-top) + 0.5rem));
+}
+
+@media all and (display-mode: standalone) {
+  .app-header {
+    padding-top: max(3.5rem, calc(env(safe-area-inset-top) + 0.75rem));
+  }
+}

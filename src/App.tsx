@@ -271,10 +271,7 @@ export function App() {
   return (
     <div className="min-h-dvh bg-slate-50 flex flex-col max-w-lg mx-auto relative shadow-xl">
       {/* Top App Bar */}
-      <header
-        style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
-        className="sticky top-0 z-30 bg-blue-900 text-white px-4 pb-3 shadow-md"
-      >
+      <header className="app-header sticky top-0 z-30 bg-blue-900 text-white px-4 pb-3 shadow-md">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[11px] text-blue-200 font-semibold tracking-wide">
