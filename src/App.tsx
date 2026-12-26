@@ -7,7 +7,7 @@ import {
   ChevronDown,
   CheckCircle2,
 } from 'lucide-react';
-import { INITIAL_DECEMBER_2026 } from './data/initialSchedule';
+import { INITIAL_DECEMBER_2026, INITIAL_SCHEDULES } from './data/initialSchedule';
 import type { AppSettings, MonthSchedule } from './types/schedule';
 import { getTodayInKorea } from './utils/dateUtils';
 import {
@@ -257,13 +257,15 @@ export function App() {
   };
 
   const handleResetToInitial = () => {
-    const initial = { [INITIAL_DECEMBER_2026.monthKey]: INITIAL_DECEMBER_2026 };
+    const initial = { ...INITIAL_SCHEDULES };
     setSchedules(initial);
-    setActiveMonthKey(INITIAL_DECEMBER_2026.monthKey);
+    setActiveMonthKey(
+      initial[todayMonthKey] ? todayMonthKey : INITIAL_DECEMBER_2026.monthKey
+    );
     setSelectedDay(
       today.year === 2026 && today.month === 12 ? today.day : 1
     );
-    showToast('2026년 12월 기본 스케줄로 초기화되었습니다.');
+    showToast('기본 스케줄(2026년 12월 · 2027년 1월)로 초기화되었습니다.');
   };
 
   return (

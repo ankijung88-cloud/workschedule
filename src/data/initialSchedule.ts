@@ -104,7 +104,7 @@ export const DEFAULT_SHIFTS: ShiftDefinition[] = [
 
 export const DEFAULT_SETTINGS: AppSettings = {
   pinnedEmployeeName: '',
-  geminiApiKey: import.meta.env.VITE_GEMINI_API_KEY || '',
+  geminiApiKey: '',
   shifts: DEFAULT_SHIFTS,
 };
 
@@ -247,4 +247,140 @@ export const INITIAL_DECEMBER_2026: MonthSchedule = {
       ]),
     },
   ],
+};
+
+export const INITIAL_JANUARY_2027: MonthSchedule = {
+  monthKey: '2027-01',
+  title: 'CPK 2027년 01월 장치장 스케줄',
+  year: 2027,
+  month: 1,
+  daysInMonth: 31,
+  updatedAt: '2026-12-26T00:00:00.000Z',
+  employees: [
+    {
+      id: 'emp-202701-1',
+      name: '허진행',
+      days: rowToDays([
+        'A8', '공', '주', 'P3', 'P3',
+        '휴', 'A8', 'A8', 'P3', '주',
+        '휴', 'A8', 'A8', '주', 'A8',
+        'A8', 'A8', '휴', 'A8', 'A8',
+        'A8', '주', 'A8', 'A8', 'P3',
+        '휴', 'A8', 'A8', 'A8', 'P3', '주',
+      ]),
+    },
+    {
+      id: 'emp-202701-2',
+      name: '김병욱',
+      days: rowToDays([
+        'A8', 'P3', '주', 'A8', 'A8',
+        'A8', '휴', '주', 'A8', 'A8',
+        'A8', '휴', 'A8', 'A8', 'P3',
+        '공', '주', 'A8', 'P1', '휴',
+        'A8', 'A8', 'A8', '주', '년',
+        'P1', 'P3', '휴', 'A8', 'A8', '주',
+      ]),
+    },
+    {
+      id: 'emp-202701-3',
+      name: '이원삼',
+      days: rowToDays([
+        '주', 'A8', 'A8', '휴', 'A8',
+        'A8', 'P3', 'P3', '주', '공',
+        'A8', 'A8', 'A8', '휴', 'A8',
+        'P3', '주', 'P3', 'P3', '휴',
+        '주', 'A8', 'A8', 'A4', '휴',
+        'A8', 'A8', 'A8', 'P3', '주', 'A8',
+      ]),
+    },
+    {
+      id: 'emp-202701-4',
+      name: '이정선',
+      days: rowToDays([
+        'P3', '공', '주', 'A8', 'P1',
+        'P3', '휴', 'A8', 'A8', '주',
+        'P3', 'P3', '휴', 'A8', 'A8',
+        'A8', '주', 'A8', 'A8', 'P1',
+        '휴', 'A8', 'P3', '주', 'A8',
+        'A8', '휴', 'A8', 'A8', 'A8', '주',
+      ]),
+    },
+    {
+      id: 'emp-202701-5',
+      name: '김진석',
+      days: rowToDays([
+        'A8', 'A8', '주', '휴', 'A8',
+        'A8', 'A8', 'P1', '주', 'A8',
+        'P1', 'P1', '휴', 'A8', 'A8',
+        'A8', '주', '휴', 'A8', 'A8',
+        'A8', 'P3', '공', '주', 'A8',
+        'P3', '휴', '주', 'A8', 'A8', 'A4',
+      ]),
+    },
+    {
+      id: 'emp-202701-6',
+      name: '최상철',
+      days: rowToDays([
+        'A8', '주', 'A8', 'P1', '휴',
+        '주', 'A8', 'A8', 'A8', 'A4',
+        '휴', 'A8', 'A8', 'P3', '주',
+        '공', 'A8', 'P3', '휴', 'A8',
+        'A8', 'A8', '주', 'A8', 'P1',
+        '휴', 'A8', 'A8', '주', '년', 'A8',
+      ]),
+    },
+    {
+      id: 'emp-202701-7',
+      name: '이계희',
+      days: rowToDays([
+        '주', 'A8', 'A8', 'A8', '휴',
+        'A8', 'A8', 'A8', '주', '공',
+        'P3', 'P1', 'P3', '휴', '주',
+        'A8', 'A4', '휴', 'A8', 'A8',
+        'P3', '주', 'A8', 'A8', '휴',
+        'A8', 'A8', 'P1', '주', 'A8', 'A8',
+      ]),
+    },
+    {
+      id: 'emp-202701-8',
+      name: '심기섭',
+      days: rowToDays([
+        '주', 'A8', 'A4', '휴', 'A8',
+        'A8', 'P1', '주', 'A8', 'A8',
+        'A8', '휴', '공', 'A8', 'A8',
+        'A8', '주', 'P1', 'P1', 'P3',
+        '휴', 'A8', 'A8', '주', 'A8',
+        'A8', 'A8', 'P3', 'P1', '휴', '주',
+      ]),
+    },
+    {
+      id: 'emp-202701-9',
+      name: '안기정',
+      days: rowToDays([
+        'A8', '휴', '주', 'P3', 'P1',
+        '휴', 'A8', 'A8', 'A8', '주',
+        '공', 'A8', 'A8', 'A8', '주',
+        '휴', 'A8', 'A8', '휴', 'A8',
+        'A8', 'P1', '주', 'A8', 'P1',
+        'P1', '휴', 'A8', 'A8', 'A8', '주',
+      ]),
+    },
+    {
+      id: 'emp-202701-10',
+      name: '강민기',
+      days: rowToDays([
+        '공', '휴', '주', 'A8', 'A8',
+        'A8', 'A8', 'A8', '휴', '주',
+        'A8', 'A8', 'A8', 'A8', 'A8',
+        '휴', '주', 'A8', 'A8', 'A8',
+        'A8', 'A8', '휴', '주', 'A8',
+        'A8', 'A8', 'A8', 'A8', '휴', '주',
+      ]),
+    },
+  ],
+};
+
+export const INITIAL_SCHEDULES: Record<string, MonthSchedule> = {
+  [INITIAL_DECEMBER_2026.monthKey]: INITIAL_DECEMBER_2026,
+  [INITIAL_JANUARY_2027.monthKey]: INITIAL_JANUARY_2027,
 };

@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, INITIAL_DECEMBER_2026 } from '../data/initialSchedule';
+import { DEFAULT_SETTINGS, INITIAL_SCHEDULES } from '../data/initialSchedule';
 import type { AppSettings, MonthSchedule } from '../types/schedule';
 
 const SCHEDULES_STORAGE_KEY = 'cpk_workschedule_months_v1';
@@ -8,17 +8,31 @@ export function loadSchedules(): Record<string, MonthSchedule> {
   try {
     const raw = localStorage.getItem(SCHEDULES_STORAGE_KEY);
     if (!raw) {
-      const initial = { [INITIAL_DECEMBER_2026.monthKey]: INITIAL_DECEMBER_2026 };
-      localStorage.setItem(SCHEDULES_STORAGE_KEY, JSON.stringify(initial));
-      return initial;
+      localStorage.setItem(
+        SCHEDULES_STORAGE_KEY,
+        JSON.stringify(INITIAL_SCHEDULES)
+      );
+      return { ...INITIAL_SCHEDULES };
     }
     const parsed = JSON.parse(raw) as Record<string, MonthSchedule>;
     if (!parsed || Object.keys(parsed).length === 0) {
-      return { [INITIAL_DECEMBER_2026.monthKey]: INITIAL_DECEMBER_2026 };
+      return { ...INITIAL_SCHEDULES };
     }
-    return parsed;
+    // Add newly bundled months (e.g. 2027-01) if not yet present on this device
+    let merged = parsed;
+    let changed = false;
+    for (const [key, val] of Object.entries(INITIAL_SCHEDULES)) {
+      if (!merged[key]) {
+        merged = { ...merged, [key]: val };
+        changed = true;
+      }
+    }
+    if (changed) {
+      localStorage.setItem(SCHEDULES_STORAGE_KEY, JSON.stringify(merged));
+    }
+    return merged;
   } catch {
-    return { [INITIAL_DECEMBER_2026.monthKey]: INITIAL_DECEMBER_2026 };
+    return { ...INITIAL_SCHEDULES };
   }
 }
 
@@ -49,8 +63,7 @@ export function loadSettings(): AppSettings {
         : DEFAULT_SETTINGS.shifts;
     return {
       pinnedEmployeeName: parsed.pinnedEmployeeName ?? DEFAULT_SETTINGS.pinnedEmployeeName,
-      geminiApiKey:
-        parsed.geminiApiKey || import.meta.env.VITE_GEMINI_API_KEY || '',
+      geminiApiKey: parsed.geminiApiKey ?? '',
       shifts,
     };
   } catch {
