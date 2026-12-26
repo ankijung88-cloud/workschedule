@@ -49,7 +49,8 @@ export function loadSettings(): AppSettings {
         : DEFAULT_SETTINGS.shifts;
     return {
       pinnedEmployeeName: parsed.pinnedEmployeeName ?? DEFAULT_SETTINGS.pinnedEmployeeName,
-      geminiApiKey: parsed.geminiApiKey ?? DEFAULT_SETTINGS.geminiApiKey,
+      geminiApiKey:
+        parsed.geminiApiKey || import.meta.env.VITE_GEMINI_API_KEY || '',
       shifts,
     };
   } catch {

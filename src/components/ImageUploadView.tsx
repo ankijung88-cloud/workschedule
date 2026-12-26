@@ -24,7 +24,12 @@ interface ImageUploadViewProps {
   onSaveApiKey: (key: string) => void;
   shifts: ShiftDefinition[];
   currentEmployees: string[];
-  onApplySchedule: (schedule: MonthSchedule, legend: ParsedLegendItem[]) => void;
+  onApplySchedule: (
+    schedule: MonthSchedule,
+    legend: ParsedLegendItem[],
+    options?: { stayOnTab?: boolean }
+  ) => void;
+  onGoToDaily: () => void;
 }
 
 export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
@@ -33,6 +38,7 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
   shifts,
   currentEmployees,
   onApplySchedule,
+  onGoToDaily,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -42,6 +48,7 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
   const [apiKeyInput, setApiKeyInput] = useState(geminiApiKey);
   const [isParsing, setIsParsing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [autoApplied, setAutoApplied] = useState(false);
   const [parsedSchedule, setParsedSchedule] = useState<MonthSchedule | null>(null);
   const [parsedLegend, setParsedLegend] = useState<ParsedLegendItem[]>([]);
 
@@ -54,14 +61,39 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
 
   const effectiveShifts = mergeLegendIntoShifts(shifts, parsedLegend);
 
+  const runRecognition = async (file: File, keyToUse: string) => {
+    setIsParsing(true);
+    setErrorMsg('');
+    setAutoApplied(false);
+    try {
+      const result = await parseScheduleImageWithGemini(file, keyToUse);
+      setParsedSchedule(result.schedule);
+      setParsedLegend(result.legend);
+      onApplySchedule(result.schedule, result.legend, { stayOnTab: true });
+      setAutoApplied(true);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : '이미지 인식 중 오류가 발생했습니다.'
+      );
+    } finally {
+      setIsParsing(false);
+    }
+  };
+
   const handleFileSelected = (file: File | undefined) => {
     if (!file) return;
     setSelectedFile(file);
     setErrorMsg('');
+    setAutoApplied(false);
     setParsedSchedule(null);
     setParsedLegend([]);
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
+
+    const keyToUse = apiKeyInput.trim() || geminiApiKey.trim();
+    if (keyToUse) {
+      void runRecognition(file, keyToUse);
+    }
   };
 
   const handleRunAI = async () => {
@@ -76,19 +108,7 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
       onSaveApiKey(apiKeyInput.trim());
     }
 
-    setIsParsing(true);
-    setErrorMsg('');
-    try {
-      const result = await parseScheduleImageWithGemini(selectedFile, keyToUse);
-      setParsedSchedule(result.schedule);
-      setParsedLegend(result.legend);
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : '이미지 인식 중 오류가 발생했습니다.'
-      );
-    } finally {
-      setIsParsing(false);
-    }
+    await runRecognition(selectedFile, keyToUse);
   };
 
   const handleCreateBlankMonth = () => {
@@ -117,7 +137,7 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
 
   const handlePreviewCellUpdate = (newCode: string) => {
     if (!parsedSchedule || !editingCell) return;
-    setParsedSchedule({
+    const updated: MonthSchedule = {
       ...parsedSchedule,
       employees: parsedSchedule.employees.map((emp) => {
         if (emp.id !== editingCell.empId) return emp;
@@ -129,7 +149,11 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
         }
         return { ...emp, days: nextDays };
       }),
-    });
+    };
+    setParsedSchedule(updated);
+    if (autoApplied) {
+      onApplySchedule(updated, parsedLegend, { stayOnTab: true });
+    }
   };
 
   return (
@@ -246,7 +270,9 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-emerald-700 font-bold text-sm">
               <CheckCircle2 className="w-5 h-5" />
-              인식 결과 검토 ({parsedSchedule.employees.length}명)
+              {autoApplied
+                ? `${parsedSchedule.year}년 ${parsedSchedule.month}월 자동 업데이트 완료 (${parsedSchedule.employees.length}명)`
+                : `인식 결과 검토 (${parsedSchedule.employees.length}명)`}
             </div>
           </div>
 
@@ -392,18 +418,27 @@ export const ImageUploadView: React.FC<ImageUploadViewProps> = ({
             </table>
           </div>
 
-          <button
-            onClick={() => {
-              onApplySchedule(parsedSchedule, parsedLegend);
-              setParsedSchedule(null);
-              setParsedLegend([]);
-              setPreviewUrl('');
-              setSelectedFile(null);
-            }}
-            className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm active:scale-[0.99]"
-          >
-            {parsedSchedule.year}년 {parsedSchedule.month}월 스케줄로 저장 및 적용
-          </button>
+          {autoApplied ? (
+            <button
+              onClick={onGoToDaily}
+              className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm active:scale-[0.99]"
+            >
+              일별 보기에서 바로 확인하기
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                onApplySchedule(parsedSchedule, parsedLegend);
+                setParsedSchedule(null);
+                setParsedLegend([]);
+                setPreviewUrl('');
+                setSelectedFile(null);
+              }}
+              className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm active:scale-[0.99]"
+            >
+              {parsedSchedule.year}년 {parsedSchedule.month}월 스케줄로 저장 및 적용
+            </button>
+          )}
         </div>
       )}
 

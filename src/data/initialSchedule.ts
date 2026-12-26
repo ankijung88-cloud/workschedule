@@ -104,7 +104,7 @@ export const DEFAULT_SHIFTS: ShiftDefinition[] = [
 
 export const DEFAULT_SETTINGS: AppSettings = {
   pinnedEmployeeName: '',
-  geminiApiKey: '',
+  geminiApiKey: import.meta.env.VITE_GEMINI_API_KEY || '',
   shifts: DEFAULT_SHIFTS,
 };
 

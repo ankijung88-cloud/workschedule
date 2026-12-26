@@ -235,7 +235,8 @@ export function App() {
 
   const handleApplyNewSchedule = (
     newSchedule: MonthSchedule,
-    legend: ParsedLegendItem[]
+    legend: ParsedLegendItem[],
+    options?: { stayOnTab?: boolean }
   ) => {
     setSchedules((prev) => ({
       ...prev,
@@ -249,8 +250,10 @@ export function App() {
     }
     setActiveMonthKey(newSchedule.monthKey);
     setSelectedDay(1);
-    setActiveTab('daily');
-    showToast(`${newSchedule.year}년 ${newSchedule.month}월 스케줄이 등록되었습니다.`);
+    if (!options?.stayOnTab) {
+      setActiveTab('daily');
+    }
+    showToast(`${newSchedule.year}년 ${newSchedule.month}월 스케줄이 업데이트되었습니다.`);
   };
 
   const handleResetToInitial = () => {
@@ -346,6 +349,7 @@ export function App() {
             shifts={settings.shifts}
             currentEmployees={activeSchedule.employees.map((e) => e.name)}
             onApplySchedule={handleApplyNewSchedule}
+            onGoToDaily={() => setActiveTab('daily')}
           />
         )}
 
