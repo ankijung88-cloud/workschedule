@@ -27,17 +27,33 @@ export function loadSchedules(): Record<string, MonthSchedule> {
         changed = true;
       }
     }
-    // Fix 안기정 2026-12-31 -> P1 if still empty on existing device storage
+    // Fix 안기정 2026-12-26..31 alignment if still using old shifted values
     const dec2026 = merged['2026-12'];
     if (dec2026) {
       const anEmp = dec2026.employees.find((e) => e.name === '안기정');
-      if (anEmp && !anEmp.days[31]) {
+      if (
+        anEmp &&
+        (anEmp.days[26] === '주' || anEmp.days[29] === 'P1' || !anEmp.days[31])
+      ) {
         merged = {
           ...merged,
           '2026-12': {
             ...dec2026,
             employees: dec2026.employees.map((e) =>
-              e.name === '안기정' ? { ...e, days: { ...e.days, 31: 'P1' } } : e
+              e.name === '안기정'
+                ? {
+                    ...e,
+                    days: {
+                      ...e.days,
+                      26: '휴',
+                      27: '주',
+                      28: 'A8',
+                      29: 'A8',
+                      30: 'P1',
+                      31: 'P1',
+                    },
+                  }
+                : e
             ),
           },
         };
