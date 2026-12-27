@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   CalendarDays,
+  Calendar as CalendarIcon,
   Table2,
   Settings,
   ChevronDown,
@@ -18,12 +19,13 @@ import {
 } from './utils/storage';
 import { buildShareUrl, decodeScheduleFromInput } from './utils/shareUtils';
 import { DailyView } from './components/DailyView';
+import { CalendarView } from './components/CalendarView';
 import { MonthlyTableView } from './components/MonthlyTableView';
 import { SettingsView } from './components/SettingsView';
 import { ShiftEditModal } from './components/ShiftEditModal';
 import { ShareReceiveModal } from './components/ShareReceiveModal';
 
-type TabKey = 'daily' | 'table' | 'settings';
+type TabKey = 'daily' | 'calendar' | 'table' | 'settings';
 
 export function App() {
   const [schedules, setSchedules] = useState<Record<string, MonthSchedule>>(() =>
@@ -426,6 +428,19 @@ export function App() {
           />
         )}
 
+        {activeTab === 'calendar' && (
+          <CalendarView
+            schedule={activeSchedule}
+            selectedDay={selectedDay}
+            onSelectDay={setSelectedDay}
+            shifts={settings.shifts}
+            pinnedEmployeeName={settings.pinnedEmployeeName}
+            onEditCell={(employeeId, employeeName, day, currentCode) =>
+              setEditingCell({ employeeId, employeeName, day, currentCode })
+            }
+          />
+        )}
+
         {activeTab === 'table' && (
           <MonthlyTableView
             schedule={activeSchedule}
@@ -466,10 +481,11 @@ export function App() {
 
       {/* Bottom Navigation */}
       <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <div className="grid grid-cols-3 gap-1">
+        <div className="grid grid-cols-4 gap-1">
           {(
             [
               { key: 'daily', label: '일별 보기', icon: CalendarDays },
+              { key: 'calendar', label: '달력', icon: CalendarIcon },
               { key: 'table', label: '전체표', icon: Table2 },
               { key: 'settings', label: '설정', icon: Settings },
             ] as const
