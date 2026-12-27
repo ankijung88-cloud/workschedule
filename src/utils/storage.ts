@@ -27,6 +27,23 @@ export function loadSchedules(): Record<string, MonthSchedule> {
         changed = true;
       }
     }
+    // Fix 안기정 2026-12-31 -> P1 if still empty on existing device storage
+    const dec2026 = merged['2026-12'];
+    if (dec2026) {
+      const anEmp = dec2026.employees.find((e) => e.name === '안기정');
+      if (anEmp && !anEmp.days[31]) {
+        merged = {
+          ...merged,
+          '2026-12': {
+            ...dec2026,
+            employees: dec2026.employees.map((e) =>
+              e.name === '안기정' ? { ...e, days: { ...e.days, 31: 'P1' } } : e
+            ),
+          },
+        };
+        changed = true;
+      }
+    }
     if (changed) {
       localStorage.setItem(SCHEDULES_STORAGE_KEY, JSON.stringify(merged));
     }
